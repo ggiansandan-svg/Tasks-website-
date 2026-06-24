@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shared Workspace</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.0.0/firebase-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.0.0/firebase-auth.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.0.0/firebase-database.js"></script>
+<script src="https://accounts.google.com/gsi/client"></script>
+<style>
+:root{--bg:#07070f;--s:#0d0d1c;--b:#1a1a30;--a:#7c3aed;--a2:#06b6d4;--a3:#f59e0b;--g:#10b981;--r:#ef4444;--t:#e2e8f0;--m:#4a4a6a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--t);font-family:'Syne',sans-serif;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 15% 20%,rgba(124,58,237,.12) 0%,transparent 55%),radial-gradient(ellipse at 85% 80%,rgba(6,182,212,.08) 0%,transparent 55%);pointer-events:none;z-index:0}
+.hdr{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:13px 18px;border-bottom:1px solid var(--b);background:rgba(7,7,15,.96);backdrop-filter:blur(16px)}
+.logo{font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px}
+.logo-txt{background:linear-gradient(135deg,var(--a),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.dot{width:7px;height:7px;background:var(--a);border-radius:50%;animation:pulse 2s infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.5)}}
+.user-info{display:flex;align-items:center;gap:10px;font-size:12px}
+.logout-btn{background:rgba(239,68,68,.15);border:none;color:var(--r);padding:6px 12px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;transition:all .2s}
+.logout-btn:hover{background:rgba(239,68,68,.3)}
+.login-screen{position:fixed;inset:0;background:var(--bg);z-index:1000;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:24px}
+.login-screen.hidden{display:none}
+.login-box{text-align:center;max-width:320px}
+.login-box h1{font-size:32px;margin-bottom:8px;background:linear-gradient(135deg,var(--a),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.login-box p{color:var(--m);margin-bottom:24px;font-size:13px}
+.google-btn{background:var(--a);color:#fff;border:none;padding:11px 20px;border-radius:8px;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;width:100%}
+.google-btn:hover{background:#6d28d9}
+.wrap{max-width:560px;margin:0 auto;padding:20px 14px;position:relative;z-index:5}
+.sec{font-size:10px;font-weight:700;letter-spacing:2px;color:var(--m);text-transform:uppercase;margin-bottom:13px;display:flex;align-items:center;gap:8px}
+.sec::after{content:'';flex:1;height:1px;background:var(--b)}
+.card{background:var(--s);border:1px solid var(--b);border-radius:13px;padding:18px;margin-bottom:13px}
+.lbl{font-size:10px;font-weight:700;letter-spacing:1px;color:var(--m);text-transform:uppercase;margin-bottom:5px}
+.inp{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--b);border-radius:8px;padding:9px 12px;color:var(--t);font-family:'Syne',sans-serif;font-size:13px;outline:none;transition:all .2s}
+.inp:focus{border-color:var(--a);box-shadow:0 0 0 3px rgba(124,58,237,.1)}
+.inp::placeholder{color:var(--m)}
+textarea.inp{resize:vertical;min-height:52px}
+.fg{margin-bottom:11px}
+.btn{border:none;border-radius:8px;padding:9px 15px;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .18s;display:inline-flex;align-items:center;justify-content:center;gap:5px;width:100%}
+.btn-a{background:var(--a);color:#fff}.btn-a:hover{background:#6d28d9}
+.item{background:rgba(255,255,255,.03);border:1px solid var(--b);border-radius:9px;padding:12px;margin-bottom:8px;display:flex;align-items:flex-start;gap:9px}
+.item-content{flex:1}
+.item-title{font-size:13px;font-weight:700;color:var(--t);word-break:break-word}
+.item-author{font-size:10px;color:var(--m);margin-top:4px}
+.item-time{font-size:10px;color:var(--m)}
+.delete-btn{background:rgba(239,68,68,.15);border:none;color:var(--r);width:24px;height:24px;border-radius:5px;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}
+.delete-btn:hover{background:rgba(239,68,68,.3)}
+.empty{text-align:center;padding:22px;color:var(--m);font-size:13px}
+.empty-icon{font-size:32px;margin-bottom:8px}
+.toast{position:fixed;bottom:16px;right:16px;background:var(--g);color:#fff;padding:10px 15px;border-radius:9px;font-size:12px;font-weight:700;z-index:9999;animation:slideIn .3s ease}
+.toast.err{background:var(--r)}
+@keyframes slideIn{from{transform:translateY(100px);opacity:0}to{transform:translateY(0);opacity:1}}
+@media(max-width:480px){.wrap{padding:14px 10px}.hdr{padding:10px 14px}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-box">
+    <div style="font-size:40px;margin-bottom:16px">⚡</div>
+    <h1>Shared Workspace</h1>
+    <p>Create and share tasks with everyone</p>
+    <button class="google-btn" onclick="signInWithGoogle()">🔐 Sign in with Google</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="appView" style="display:none">
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="logo">
+      <div class="dot"></div>
+      <div class="logo-txt">Workspace</div>
+    </div>
+    <div class="user-info">
+      <span id="userName"></span>
+      <button class="logout-btn" onclick="logout()">🚪 Logout</button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="wrap">
+    <!-- CREATE ITEM -->
+    <div class="card">
+      <div class="lbl">Add New Item</div>
+      <div class="fg">
+        <textarea class="inp" id="itemInput" placeholder="What do you want to add?"></textarea>
+      </div>
+      <button class="btn btn-a" onclick="addItem()">➕ Add Item</button>
+    </div>
+
+    <!-- ITEMS LIST -->
+    <div class="sec">All Items</div>
+    <div id="itemsList"></div>
+  </div>
+</div>
+
+<script>
+// ──────────────────────────────────────────────────────
+// FIREBASE CONFIG - YOUR REAL CONFIG
+// ──────────────────────────────────────────────────────
+const firebaseConfig = {
+  apiKey: "AIzaSyBMx7AkDS6wNgxC6v5ZIYMWPpJgjs7RUFM",
+  authDomain: "tasks-c6a33.firebaseapp.com",
+  databaseURL: "https://tasks-c6a33-default-rtdb.firebaseio.com",
+  projectId: "tasks-c6a33",
+  storageBucket: "tasks-c6a33.firebasestorage.app",
+  messagingSenderId: "1017876633385",
+  appId: "1:1017876633385:web:73eee984d0428e1875c938",
+  measurementId: "G-MNQG393WGH"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+let currentUser = null;
+
+// ──────────────────────────────────────────────────────
+// AUTH
+// ──────────────────────────────────────────────────────
+auth.onAuthStateChanged((user) => {
+  if (user) {
+    currentUser = user;
+    showApp();
+    document.getElementById('userName').textContent = user.displayName || user.email;
+    loadItems();
+  } else {
+    currentUser = null;
+    showLogin();
+  }
+});
+
+function signInWithGoogle() {
+  const provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(provider).catch((error) => {
+    toast('Login failed: ' + error.message, true);
+  });
+}
+
+function logout() {
+  auth.signOut();
+}
+
+function showLogin() {
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('appView').style.display = 'none';
+}
+
+function showApp() {
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('appView').style.display = 'block';
+}
+
+// ──────────────────────────────────────────────────────
+// ITEMS
+// ──────────────────────────────────────────────────────
+function addItem() {
+  const input = document.getElementById('itemInput');
+  const text = input.value.trim();
+
+  if (!text) {
+    toast('Please enter something', true);
+    return;
+  }
+
+  if (!currentUser) return;
+
+  const id = Date.now();
+  const item = {
+    text: text,
+    author: currentUser.displayName || currentUser.email,
+    userId: currentUser.uid,
+    createdAt: new Date().getTime()
+  };
+
+  db.ref(`items/${id}`).set(item).then(() => {
+    input.value = '';
+    toast('✅ Item added!');
+    loadItems();
+  }).catch((error) => {
+    toast('Error: ' + error.message, true);
+  });
+}
+
+function loadItems() {
+  if (!currentUser) return;
+
+  db.ref('items').on('value', (snapshot) => {
+    const list = document.getElementById('itemsList');
+    const items = snapshot.val();
+
+    if (!items || Object.keys(items).length === 0) {
+      list.innerHTML = '<div class="empty"><div class="empty-icon">📭</div>No items yet. Create one!</div>';
+      return;
+    }
+
+    let html = '';
+    Object.entries(items)
+      .sort(([, a], [, b]) => b.createdAt - a.createdAt)
+      .forEach(([id, item]) => {
+        const isOwner = item.userId === currentUser.uid;
+        const time = new Date(item.createdAt).toLocaleString();
+        
+        html += `
+          <div class="item">
+            <div class="item-content">
+              <div class="item-title">${escapeHtml(item.text)}</div>
+              <div class="item-author">👤 ${escapeHtml(item.author)}</div>
+              <div class="item-time">${time}</div>
+            </div>
+            ${isOwner ? `<button class="delete-btn" onclick="deleteItem('${id}')">🗑️</button>` : ''}
+          </div>
+        `;
+      });
+
+    list.innerHTML = html;
+  });
+}
+
+function deleteItem(id) {
+  if (!confirm('Delete this item?')) return;
+
+  db.ref(`items/${id}`).remove().then(() => {
+    toast('✅ Deleted');
+  }).catch((error) => {
+    toast('Error: ' + error.message, true);
+  });
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function toast(msg, isError = false) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (isError ? ' err' : '');
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// Allow Enter key in textarea
+document.addEventListener('DOMContentLoaded', () => {
+  const input = document.getElementById('itemInput');
+  if (input) {
+    input.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter' && e.ctrlKey) {
+        addItem();
+      }
+    });
+  }
+});
+</script>
+</body>
+</html>
